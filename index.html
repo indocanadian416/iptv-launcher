@@ -23,7 +23,7 @@ a{color:var(--acc)}p{color:var(--mut);margin:.5em 0}
 video{width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;margin-top:10px}
 #list{max-height:50vh;overflow:auto}
 #list button{display:block;width:100%;text-align:left;margin-bottom:6px}
-#list [aria-current]{border-color:var(--acc);color:var(--acc)}
+[aria-current]{border-color:var(--acc);color:var(--acc)}
 </style>
 </head>
 <body>
@@ -31,6 +31,12 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;margin-top:
 <section id="auto">
 <p>Opening the India playlist in a moment…</p>
 <button id="cancel">Cancel auto-redirect</button>
+</section>
+<section>
+<h2>🏏 Cricket</h2>
+<div class="row" id="cric"></div>
+<p>DD Sports shows cricket only when it has a match, and often airs replays. Cricket Gold shows classic matches; if it won't play, use VLC.</p>
+<p>Live matches, official (may need a subscription): <a href="https://www.willow.tv">Willow</a> · <a href="https://www.hotstar.com/in/sports/cricket">JioHotstar</a> · <a href="https://www.fancode.com">FanCode</a> · <a href="https://www.icc.tv">ICC.tv</a> · <a href="https://www.cricbuzz.com/cricket-match/live-scores">Live scores</a></p>
 </section>
 <section>
 <h2>Watch here</h2>
@@ -57,7 +63,14 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;margin-top:
 const P=[
 ['India','https://iptv-org.github.io/iptv/countries/in.m3u'],
 ['Global','https://iptv-org.github.io/iptv/index.m3u'],
-['Hindi/Punjabi','https://raw.githubusercontent.com/deep2772/Hindi_Punjabi-iptv-playlist/refs/heads/main/Hindi_Punjabi_Merged.m3u']];
+['Hindi/Punjabi','https://raw.githubusercontent.com/deep2772/Hindi_Punjabi-iptv-playlist/refs/heads/main/Hindi_Punjabi_Merged.m3u'],
+['Sports','https://iptv-org.github.io/iptv/categories/sports.m3u'],
+['Hindi','https://iptv-org.github.io/iptv/languages/hin.m3u'],
+['Punjabi','https://iptv-org.github.io/iptv/languages/pan.m3u']];
+const C=[
+['DD Sports HD','https://cdn.pishow.tv/ott/live/1161/master.m3u8'],
+['DD Sports','https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8'],
+['Cricket Gold','https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8']];
 const $=i=>document.getElementById(i),v=$('v');
 let chans=[],cur='',req=0;
 const el=(t,txt,fn,c)=>{const e=document.createElement(t);e.textContent=txt;if(fn)e.onclick=fn;if(c)e.className=c;return e};
@@ -80,6 +93,8 @@ for(const [n,u] of P){
   r.append(a,el('button','Copy',()=>copy(u,$('note'))),el('button','VLC',()=>vlc(u,$('note'))));
   $('pl').append(r);
 }
+
+for(const c of C){const b=el('button',c[0],()=>play(c,b));$('cric').append(b)}
 
 async function load(n,u){
   const id=++req;
@@ -108,9 +123,11 @@ function show(){
 $('q').oninput=show;
 function play([n,u],b){
   cur=u;$('player').hidden=false;
-  document.querySelectorAll('#list [aria-current]').forEach(e=>e.removeAttribute('aria-current'));
+  document.querySelectorAll('[aria-current]').forEach(e=>e.removeAttribute('aria-current'));
   b.setAttribute('aria-current','true');
-  $('msg').textContent='Playing '+n;
+  $('msg').textContent='Loading '+n+'…';
+  // Endless duration = live feed; a fixed length = recording
+  v.onplaying=()=>{$('msg').textContent=n+(v.duration===Infinity?': live channel feed (the programme itself may be a repeat).':': recording, not live.')};
   v.onerror=()=>{$('msg').textContent=n+" won't play in this browser. It may be offline or region-locked. Try another channel or VLC."};
   v.src=u;v.play().catch(()=>{});
   $('player').scrollIntoView({behavior:'smooth',block:'nearest'});

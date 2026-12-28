@@ -14,5 +14,8 @@ The page opens the India playlist after 1.5 seconds unless you cancel. To skip t
 
 Firefox on desktop can't play these streams itself, so use VLC there.
 
+## Cricket
+The Cricket slot has DD Sports and Cricket Gold (classic matches), plus links to the official services for live matches. The label under the player shows whether a stream is a live feed or a recording. A live feed can still be airing a repeat.
+
 ## Note
 Streams are external, publicly linked and not hosted or controlled here. Some will be offline or region-locked. Check that you're allowed to watch them where you live.
