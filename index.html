@@ -35,7 +35,7 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;margin-top:
 <section>
 <h2>🏏 Cricket</h2>
 <div class="row" id="cric"></div>
-<p>DD Sports shows cricket only when it has a match, and often airs replays. Cricket Gold shows classic matches; if it won't play, use VLC.</p>
+<p>DD Sports shows cricket only when it has a match, and often airs replays. Cricket Gold shows classic matches and may not play in every browser.</p>
 <p>Live matches, official (may need a subscription): <a href="https://www.willow.tv">Willow</a> · <a href="https://www.hotstar.com/in/sports/cricket">JioHotstar</a> · <a href="https://www.fancode.com">FanCode</a> · <a href="https://www.icc.tv">ICC.tv</a> · <a href="https://www.cricbuzz.com/cricket-match/live-scores">Live scores</a></p>
 </section>
 <section>
@@ -43,7 +43,6 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;margin-top:
 <div class="row" id="load"></div>
 <div id="player" hidden>
 <video id="v" controls playsinline></video>
-<div class="row"><button id="vc">Copy stream link</button><button id="vv">Open in VLC</button></div>
 </div>
 <p id="msg" role="status">Pick a list, then tap a channel.</p>
 <input id="q" type="search" placeholder="Search channels" aria-label="Search channels" hidden>
@@ -128,12 +127,10 @@ function play([n,u],b){
   $('msg').textContent='Loading '+n+'…';
   // Endless duration = live feed; a fixed length = recording
   v.onplaying=()=>{$('msg').textContent=n+(v.duration===Infinity?': live channel feed (the programme itself may be a repeat).':': recording, not live.')};
-  v.onerror=()=>{$('msg').textContent=n+" won't play in this browser. It may be offline or region-locked. Try another channel or VLC."};
+  v.onerror=()=>{$('msg').textContent=n+" won't play in this browser. It may be offline or region-locked. Try another channel."};
   v.src=u;v.play().catch(()=>{});
   $('player').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-$('vc').onclick=()=>copy(cur,$('msg'));
-$('vv').onclick=()=>vlc(cur,$('msg'));
 if(location.hash==='#watch'){stop();load(...P[0])}
 </script>
 </body>
