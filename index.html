@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>IPTV Launcher</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--fg:#16181d;--mut:#5b6270;--line:#d9dce3;--acc:#0b63ce}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1e25;--fg:#eceef2;--mut:#a0a7b5;--line:#323743;--acc:#7db4ff}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:720px;padding:16px;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+h1{font-size:1.5rem;margin:.3em 0}h2{font-size:1.05rem;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,.b,input{font:inherit;min-height:44px;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg)}
+button,.b{cursor:pointer;text-decoration:none}
+.main{flex:1;border-color:var(--acc);color:var(--acc);font-weight:600}
+input{width:100%;margin:10px 0}
+a{color:var(--acc)}p{color:var(--mut);margin:.5em 0}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;margin-top:10px}
+#list{max-height:50vh;overflow:auto}
+#list button{display:block;width:100%;text-align:left;margin-bottom:6px}
+#list [aria-current]{border-color:var(--acc);color:var(--acc)}
+</style>
+</head>
+<body>
+<h1>IPTV Launcher</h1>
+<section id="auto">
+<p>Opening the India playlist in a moment…</p>
+<button id="cancel">Cancel auto-redirect</button>
+</section>
+<section>
+<h2>Watch here</h2>
+<div class="row" id="load"></div>
+<div id="player" hidden>
+<video id="v" controls playsinline></video>
+<div class="row"><button id="vc">Copy stream link</button><button id="vv">Open in VLC</button></div>
+</div>
+<p id="msg" role="status">Pick a list, then tap a channel.</p>
+<input id="q" type="search" placeholder="Search channels" aria-label="Search channels" hidden>
+<div id="list"></div>
+</section>
+<section>
+<h2>Playlists for an IPTV app</h2>
+<div id="pl"></div>
+<p id="note" role="status">VLC also copies the link. If VLC doesn't open, paste it under Open Network Stream.</p>
+</section>
+<section>
+<h2>Sources</h2>
+<p><a href="https://github.com/znxare/free-tv-channels">free-tv-channels</a> · <a href="https://github.com/4gray/iptvnator">IPTVnator (desktop player)</a></p>
+<p>Streams are external public links. Nothing is hosted here.</p>
+</section>
+<script>
+const P=[
+['India','https://iptv-org.github.io/iptv/countries/in.m3u'],
+['Global','https://iptv-org.github.io/iptv/index.m3u'],
+['Hindi/Punjabi','https://raw.githubusercontent.com/deep2772/Hindi_Punjabi-iptv-playlist/refs/heads/main/Hindi_Punjabi_Merged.m3u']];
+const $=i=>document.getElementById(i),v=$('v');
+let chans=[],cur='',req=0;
+const el=(t,txt,fn,c)=>{const e=document.createElement(t);e.textContent=txt;if(fn)e.onclick=fn;if(c)e.className=c;return e};
+
+// Auto-redirect: any tap or key press stops it; #watch skips it.
+const timer=setTimeout(()=>{$('auto').hidden=true;location.href=P[0][1]},1500);
+const stop=()=>{clearTimeout(timer);$('auto').hidden=true};
+['click','keydown','touchstart'].forEach(e=>addEventListener(e,stop,{once:true,passive:true}));
+
+async function copy(u,out){
+  try{await navigator.clipboard.writeText(u);out.textContent='Link copied.'}
+  catch{prompt('Copy this link:',u)}
+}
+function vlc(u,out){copy(u,out);location.href='vlc://'+u}
+
+for(const [n,u] of P){
+  $('load').append(el('button',n,()=>load(n,u)));
+  const r=el('div','',null,'row'),a=el('a',n+' M3U',null,'b main');
+  a.href=u;r.style.marginBottom='8px';
+  r.append(a,el('button','Copy',()=>copy(u,$('note'))),el('button','VLC',()=>vlc(u,$('note'))));
+  $('pl').append(r);
+}
+
+async function load(n,u){
+  const id=++req;
+  $('msg').textContent='Loading '+n+'…';
+  try{
+    const r=await fetch(u);if(!r.ok)throw 0;
+    const t=await r.text();if(id!==req)return;
+    let name='';chans=[];
+    for(const l of t.split(/\r?\n/)){
+      if(l.startsWith('#EXTINF'))name=l.replace(/^.*",|^[^,]*,/,'').trim();
+      // Browsers block http streams on an https page
+      else if(l.startsWith('https://')){chans.push([name||l,l.trim()]);name=''}
+      else if(l&&l[0]!=='#')name='';
+    }
+    $('q').hidden=false;$('q').value='';show();
+  }catch{if(id===req)$('msg').textContent='Could not load that list. Try again.'}
+}
+function show(){
+  const q=$('q').value.toLowerCase(),m=chans.filter(c=>c[0].toLowerCase().includes(q));
+  $('msg').textContent=m.length+' channels'+(m.length>200?', showing 200. Search to narrow.':'');
+  $('list').replaceChildren(...m.slice(0,200).map(c=>{
+    const b=el('button',c[0],()=>play(c,b));
+    if(c[1]===cur)b.setAttribute('aria-current','true');
+    return b}));
+}
+$('q').oninput=show;
+function play([n,u],b){
+  cur=u;$('player').hidden=false;
+  document.querySelectorAll('#list [aria-current]').forEach(e=>e.removeAttribute('aria-current'));
+  b.setAttribute('aria-current','true');
+  $('msg').textContent='Playing '+n;
+  v.onerror=()=>{$('msg').textContent=n+" won't play in this browser. It may be offline or region-locked. Try another channel or VLC."};
+  v.src=u;v.play().catch(()=>{});
+  $('player').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('vc').onclick=()=>copy(cur,$('msg'));
+$('vv').onclick=()=>vlc(cur,$('msg'));
+if(location.hash==='#watch'){stop();load(...P[0])}
+</script>
+</body>
+</html>
