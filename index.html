@@ -39,6 +39,11 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;margin-top:
 <p>Live matches, official (may need a subscription): <a href="https://www.willow.tv">Willow</a> · <a href="https://www.hotstar.com/in/sports/cricket">JioHotstar</a> · <a href="https://www.fancode.com">FanCode</a> · <a href="https://www.icc.tv">ICC.tv</a> · <a href="https://www.cricbuzz.com/cricket-match/live-scores">Live scores</a></p>
 </section>
 <section>
+<h2>🎬 Documentaries</h2>
+<div class="row" id="docu"></div>
+<p>Free 24/7 documentary channels — nature, history, world affairs and true crime. What's on depends on each channel's schedule. For a title on demand, search it in the lists below.</p>
+</section>
+<section>
 <h2>Watch here</h2>
 <div class="row" id="load"></div>
 <div id="player" hidden>
@@ -70,6 +75,11 @@ const C=[
 ['DD Sports HD','https://cdn.pishow.tv/ott/live/1161/master.m3u8'],
 ['DD Sports','https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8'],
 ['Cricket Gold','https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8']];
+const D=[
+['BBC Earth','https://amg00793-amg00793c6-vizio-us-2670.playouts.now.amagi.tv/playlist/amg00793-bbcstudios-bbcearthaall-vizious/playlist.m3u8'],
+['History Hit','https://lds-timeline-rakuten.amagi.tv/playlist.m3u8'],
+['CNA Originals','https://amg01082-cna-amg01082c1-rlaxx-us-11304.playouts.now.amagi.tv/playlist.m3u8'],
+['Court TV','https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-courttv-tablo/playlist.m3u8']];
 const $=i=>document.getElementById(i),v=$('v');
 let chans=[],cur='',req=0;
 const el=(t,txt,fn,c)=>{const e=document.createElement(t);e.textContent=txt;if(fn)e.onclick=fn;if(c)e.className=c;return e};
@@ -94,6 +104,7 @@ for(const [n,u] of P){
 }
 
 for(const c of C){const b=el('button',c[0],()=>play(c,b));$('cric').append(b)}
+for(const d of D){const b=el('button',d[0],()=>play(d,b));$('docu').append(b)}
 
 async function load(n,u){
   const id=++req;
