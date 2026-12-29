@@ -49,7 +49,7 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;margin-top:
 <div id="player" hidden>
 <video id="v" controls playsinline></video>
 </div>
-<p id="msg" role="status">Pick a list, then tap a channel.</p>
+<p id="msg" role="status">Pick a list, then tap a channel. Dead channels are skipped automatically.</p>
 <input id="q" type="search" placeholder="Search channels" aria-label="Search channels" hidden>
 <div id="list"></div>
 </section>
@@ -93,7 +93,7 @@ const TECH=[
 ['Bloomberg TV Europe','https://bloomberg.com/media-manifest/streams/eu.m3u8'],
 ['FINTECH.TV','https://ftv247iovescdn1.fintech.tv/hls/main.m3u8']];
 const $=i=>document.getElementById(i),v=$('v');
-let chans=[],cur='',req=0;
+let chans=[],cur='',req=0,skipT;
 const el=(t,txt,fn,c)=>{const e=document.createElement(t);e.textContent=txt;if(fn)e.onclick=fn;if(c)e.className=c;return e};
 
 // Auto-redirect: any tap or key press stops it; #watch skips it.
@@ -103,8 +103,8 @@ const stop=()=>{clearTimeout(timer);$('auto').hidden=true};
 
 for(const [n,u] of P){$('load').append(el('button',n,()=>load(n,u)))}
 
-for(const c of C){const b=el('button',c[0],()=>play(c,b));$('cric').append(b)}
-for(const d of D){const b=el('button',d[0],()=>play(d,b));$('docu').append(b)}
+C.forEach((c,i)=>{const b=el('button',c[0],()=>play(c,b,{a:C,i,box:$('cric')}));$('cric').append(b)});
+D.forEach((d,i)=>{const b=el('button',d[0],()=>play(d,b,{a:D,i,box:$('docu')}));$('docu').append(b)});
 function goWatch(){$('load').scrollIntoView({behavior:'smooth',block:'start'})}
 function pick(n,arr){++req;chans=arr;$('q').hidden=false;$('q').value='';show();goWatch()}
 for(const g of GEN){$('gen').append(el('button',g[0],()=>{load(g[0],g[1]);goWatch()}))}
@@ -130,20 +130,30 @@ async function load(n,u){
 function show(){
   const q=$('q').value.toLowerCase(),m=chans.filter(c=>c[0].toLowerCase().includes(q));
   $('msg').textContent=m.length+' channels'+(m.length>200?', showing 200. Search to narrow.':'');
-  $('list').replaceChildren(...m.slice(0,200).map(c=>{
-    const b=el('button',c[0],()=>play(c,b));
+  const vis=m.slice(0,200);
+  $('list').replaceChildren(...vis.map((c,i)=>{
+    const b=el('button',c[0],()=>play(c,b,{a:vis,i,box:$('list')}));
     if(c[1]===cur)b.setAttribute('aria-current','true');
     return b}));
 }
 $('q').oninput=show;
-function play([n,u],b){
-  cur=u;$('player').hidden=false;
+const btnFor=(box,name)=>box&&[...box.querySelectorAll('button')].find(e=>e.textContent===name);
+function skipNext(seq){
+  const ni=seq.i+1,item=seq.a[ni];
+  if(!item)return;
+  play(item,btnFor(seq.box,item[0]),{a:seq.a,i:ni,box:seq.box});
+}
+function play([n,u],b,seq){
+  cur=u;clearTimeout(skipT);$('player').hidden=false;
   document.querySelectorAll('[aria-current]').forEach(e=>e.removeAttribute('aria-current'));
-  b.setAttribute('aria-current','true');
+  if(b)b.setAttribute('aria-current','true');
+  const hasNext=seq&&seq.a[seq.i+1];
   $('msg').textContent='Loading '+n+'…';
+  // Dead-link skip: if nothing is playing within 10s, move to the next channel in this list
+  if(hasNext)skipT=setTimeout(()=>{if(cur===u){$('msg').textContent=n+' not responding — skipping…';skipNext(seq)}},10000);
   // Endless duration = live feed; a fixed length = recording
-  v.onplaying=()=>{$('msg').textContent=n+(v.duration===Infinity?': live channel feed (the programme itself may be a repeat).':': recording, not live.')};
-  v.onerror=()=>{$('msg').textContent=n+" won't play in this browser. It may be offline or region-locked. Try another channel."};
+  v.onplaying=()=>{clearTimeout(skipT);$('msg').textContent=n+(v.duration===Infinity?': live channel feed (the programme itself may be a repeat).':': recording, not live.')};
+  v.onerror=()=>{clearTimeout(skipT);if(hasNext){$('msg').textContent=n+' unavailable — skipping…';skipNext(seq)}else $('msg').textContent=n+" won't play in this browser. It may be offline or region-locked. Try another channel."};
   v.src=u;v.play().catch(()=>{});
   $('player').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
