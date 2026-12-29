@@ -54,14 +54,14 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:9px;margin-top:
 <div id="list"></div>
 </section>
 <section>
-<h2>Playlists for an IPTV app</h2>
-<div id="pl"></div>
-<p id="note" role="status">VLC also copies the link. If VLC doesn't open, paste it under Open Network Stream.</p>
-</section>
-<section>
 <h2>Sources</h2>
 <p><a href="https://github.com/znxare/free-tv-channels">free-tv-channels</a> · <a href="https://github.com/4gray/iptvnator">IPTVnator (desktop player)</a></p>
 <p>Streams are external public links. Nothing is hosted here.</p>
+</section>
+<section>
+<h2>🗂 Genres</h2>
+<div class="row" id="gen"></div>
+<p>Pick a genre to load its channels in “Watch here” above, then tap one to play. “🔴 Live” and “💻 Tech” are hand-picked channels confirmed working (no dedicated cybersecurity channel exists, so Tech is the closest); the others load fresh each time.</p>
 </section>
 <script>
 const P=[
@@ -80,6 +80,18 @@ const D=[
 ['History Hit','https://lds-timeline-rakuten.amagi.tv/playlist.m3u8'],
 ['CNA Originals','https://amg01082-cna-amg01082c1-rlaxx-us-11304.playouts.now.amagi.tv/playlist.m3u8'],
 ['Court TV','https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-courttv-tablo/playlist.m3u8']];
+const CAT='https://iptv-org.github.io/iptv/categories/';
+const GEN=[['News',CAT+'news.m3u'],['Movies',CAT+'movies.m3u'],['Music',CAT+'music.m3u'],['Kids',CAT+'kids.m3u'],['Science',CAT+'science.m3u'],['Comedy',CAT+'comedy.m3u']];
+const LIVE=[
+['DW English','https://amg01644-amg01644c1-amgplt0343.playout.now3.amagi.tv/ts-eu-w1-n2/playlist/amg01644-amg01644c1-amgplt0343/playlist.m3u8'],
+['Al Jazeera English','https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8'],
+['ABC News (Australia)','https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8'],
+['CGTN','https://amg00405-rakutentv-cgtn-rakuten-i9tar.amagi.tv/master.m3u8']];
+const TECH=[
+['BFM Tech & Co','https://ncdn-live-bfm.pfd.sfr.net/shls/LIVE$BFM_TECHANDCO/index.m3u8?end=END&start=LIVE'],
+['Science & Vie TV','https://r.eu.cdn-redge.media/livehls/oeu/mt/live/science_et_vie/live.livx/playlist.m3u8'],
+['Bloomberg TV Europe','https://bloomberg.com/media-manifest/streams/eu.m3u8'],
+['FINTECH.TV','https://ftv247iovescdn1.fintech.tv/hls/main.m3u8']];
 const $=i=>document.getElementById(i),v=$('v');
 let chans=[],cur='',req=0;
 const el=(t,txt,fn,c)=>{const e=document.createElement(t);e.textContent=txt;if(fn)e.onclick=fn;if(c)e.className=c;return e};
@@ -89,22 +101,15 @@ const timer=setTimeout(()=>{$('auto').hidden=true;location.href=P[0][1]},1500);
 const stop=()=>{clearTimeout(timer);$('auto').hidden=true};
 ['click','keydown','touchstart'].forEach(e=>addEventListener(e,stop,{once:true,passive:true}));
 
-async function copy(u,out){
-  try{await navigator.clipboard.writeText(u);out.textContent='Link copied.'}
-  catch{prompt('Copy this link:',u)}
-}
-function vlc(u,out){copy(u,out);location.href='vlc://'+u}
-
-for(const [n,u] of P){
-  $('load').append(el('button',n,()=>load(n,u)));
-  const r=el('div','',null,'row'),a=el('a',n+' M3U',null,'b main');
-  a.href=u;r.style.marginBottom='8px';
-  r.append(a,el('button','Copy',()=>copy(u,$('note'))),el('button','VLC',()=>vlc(u,$('note'))));
-  $('pl').append(r);
-}
+for(const [n,u] of P){$('load').append(el('button',n,()=>load(n,u)))}
 
 for(const c of C){const b=el('button',c[0],()=>play(c,b));$('cric').append(b)}
 for(const d of D){const b=el('button',d[0],()=>play(d,b));$('docu').append(b)}
+function goWatch(){$('load').scrollIntoView({behavior:'smooth',block:'start'})}
+function pick(n,arr){++req;chans=arr;$('q').hidden=false;$('q').value='';show();goWatch()}
+for(const g of GEN){$('gen').append(el('button',g[0],()=>{load(g[0],g[1]);goWatch()}))}
+$('gen').append(el('button','🔴 Live',()=>pick('Live',LIVE)));
+$('gen').append(el('button','💻 Tech',()=>pick('Tech',TECH)));
 
 async function load(n,u){
   const id=++req;
